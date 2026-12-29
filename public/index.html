@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>The Soundboard</title>
+        <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.css"
+        />
+        <script
+            src="https://code.jquery.com/jquery-3.1.1.min.js"
+            integrity="sha256-hVVnYaiADRTO2PzUGmuLJr8BLUSjGIZsDYGmIJLv2b8="
+            crossorigin="anonymous"
+        ></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.js"></script>
+        <style>
+            body {
+                margin: 0;
+            }
+
+            .soundboard-navbar {
+                position: sticky;
+                top: 0;
+                z-index: 100;
+                margin: 0 !important;
+                border-radius: 0;
+            }
+
+            .soundboard-navbar h1 {
+                margin: 0;
+            }
+
+            .soundboard-content {
+                padding: 2rem 1rem;
+            }
+
+            .ui.special.cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+                gap: 1em;
+            }
+
+            .ui.special.cards > .card {
+                width: auto;
+                margin: 0;
+                cursor: pointer;
+            }
+
+            .ui.special.cards > .card:focus-visible {
+                outline: 2px solid #2185d0;
+                outline-offset: 2px;
+            }
+
+            .ui.button > i.play.icon {
+                margin: 0 !important;
+            }
+
+            .play-button {
+                padding-right: 1.5em;
+                padding-left: 1.5em;
+            }
+        </style>
+    </head>
+    <body>
+        <header class="ui menu soundboard-navbar">
+            <div class="header item">
+                <h1>Tech Retardment Soundboard</h1>
+            </div>
+            <div class="right menu">
+                <div class="item">
+                    <button
+                        class="ui icon button red"
+                        type="button"
+                        onclick="stopAll()"
+                    >
+                        <i class="stop circle outline icon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="ui fluid container soundboard-content">
+            <div class="ui special cards" id="soundboard-cards"></div>
+        </main>
+
+        <script>
+            const sounds = [
+                ["chaina", "Chaina"],
+                ["shark", "There's a Shark"],
+                ["love-poorly-educated", "Love the poorly educated"],
+                ["wettest", "Wettest"],
+                ["relationship-with-blacks", "Relationship with Blacks"],
+                ["biden-focus", "Which focus?"],
+                ["biden-haha", "Hahaha"],
+                ["thank-you", "Thank You for your attention"],
+                ["everything-computer", "Everything is computer"],
+                ["late-to-work", "Late to work"],
+                ["which-focus-full", "Which focus (FULL)"],
+                ["eating-the-dogs", "They are eating the dogs"],
+                ["terms-of-computer", "In terms of computer"],
+                ["kalkun", "Kalkun kalkun"],
+                ["kamelaasaa", "Kamelåså"],
+            ];
+
+            // 1 = original, 0.5 = quieter, 2 = louder
+            const volumes = {
+                chaina: 3,
+                "thank-you": 2,
+                "everything-computer": 2,
+                "terms-of-computer": 2,
+                "love-poorly-educated": 2,
+                kalkun: 0.5,
+            };
+
+            const ctx = new AudioContext();
+            const playing = new Set();
+
+            function play(name) {
+                stopAll();
+                ctx.resume();
+                const audio = new Audio(`sounds/${name}.mp3`);
+                const gain = ctx.createGain();
+                gain.gain.value = volumes[name] ?? 1;
+                ctx.createMediaElementSource(audio)
+                    .connect(gain)
+                    .connect(ctx.destination);
+
+                playing.add(audio);
+                audio.onended = () => playing.delete(audio);
+                audio.play();
+            }
+
+            function stopAll() {
+                playing.forEach((audio) => audio.pause());
+                playing.clear();
+            }
+
+            const cards = document.querySelector("#soundboard-cards");
+            cards.innerHTML = sounds
+                .map(
+                    ([name, label]) => `
+                        <div
+                            class="card"
+                            role="button"
+                            tabindex="0"
+                            aria-label="Play ${label}"
+                            onclick="play('${name}')"
+                            onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); play('${name}'); }"
+                        >
+                            <div class="blurring dimmable image">
+                                <div class="ui dimmer">
+                                    <div class="content">
+                                        <div class="center">
+                                            <span
+                                                class="ui inverted button play-button"
+                                                aria-hidden="true"
+                                            >
+                                                <i class="play icon"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <img src="covers/${name}.png" alt="${label} cover" />
+                            </div>
+                            <div class="content">
+                                <span class="header">${label}</span>
+                            </div>
+                        </div>
+                    `,
+                )
+                .join("");
+
+            $(".special.cards .image").dimmer({ on: "hover" });
+        </script>
+    </body>
+</html>
